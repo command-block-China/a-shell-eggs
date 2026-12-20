@@ -1,14 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""crt —— 关机特效
+"""crt —— 关机特效（按屏幕大小）
 
 a-shell 彩蛋包里的一个独立命令（单文件，不依赖别的脚本）。
 直接跑：python3 ~/Documents/eggs/crt.py
 """
 
 import random
+import shutil
 import sys
 import time
+
+# ---- 终端尺寸总控：有 cbterm 就用它，没有就自己量一遍 ----
+try:
+    from cbterm import W, H
+except Exception:
+    try:
+        _s = shutil.get_terminal_size((80, 24))
+        W, H = max(30, _s.columns), max(10, _s.lines)
+    except Exception:
+        W, H = 80, 24
 
 E = "\033"
 RESET = E + "[0m"
@@ -36,17 +47,17 @@ def ms(v):
 
 
 def line():
-    w(DIM + "──────────────────────────────────" + RESET + "\n")
-
+    w(DIM + "\u2500" * max(12, min(W - 1, 40)) + RESET + "\n")
 
 # ========================================
 def egg_crt():
     w(E + "[2J" + E + "[H")
-    rows = 12
+    cols = max(20, min(W - 1, 110))
+    rows = max(4, min(H - 4, 12))
     while rows > 0:
         w(E + "[H")
         for _ in range(rows):
-            w((GRAY + "▒" + RESET) * 56 + "\n")
+            w((GRAY + "▒" + RESET) * cols + "\n")
         flush()
         ms(180)
         rows //= 2
@@ -63,8 +74,11 @@ if __name__ == "__main__":
     random.seed()
     try:
         egg_crt()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, BrokenPipeError):
         pass
     finally:
-        w(E + "[?25h" + RESET)
-        flush()
+        try:
+            w(E + "[?25h" + RESET)
+            flush()
+        except Exception:
+            pass
