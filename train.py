@@ -7,8 +7,19 @@ a-shell 彩蛋包里的一个独立命令（单文件，不依赖别的脚本）
 """
 
 import random
+import shutil
 import sys
 import time
+
+# ---- 终端尺寸总控：有 cbterm 就用它，没有就自己量一遍 ----
+try:
+    from cbterm import W, H
+except Exception:
+    try:
+        _s = shutil.get_terminal_size((80, 24))
+        W, H = max(30, _s.columns), max(10, _s.lines)
+    except Exception:
+        W, H = 80, 24
 
 E = "\033"
 RESET = E + "[0m"
@@ -36,8 +47,7 @@ def ms(v):
 
 
 def line():
-    w(DIM + "──────────────────────────────────" + RESET + "\n")
-
+    w(DIM + "\u2500" * max(12, min(W - 1, 40)) + RESET + "\n")
 
 # ========================================
 def egg_train():
@@ -49,7 +59,7 @@ def egg_train():
     ]
     ln = len(art[0])
     w(E + "[2J" + E + "[H")
-    x = 60
+    x = max(0, min(W - 1, 107) - ln)     # 车头先贴着右边停一下
     while x > -ln:
         w(E + "[H")
         for row in art:
@@ -68,8 +78,11 @@ if __name__ == "__main__":
     random.seed()
     try:
         egg_train()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, BrokenPipeError):
         pass
     finally:
-        w(E + "[?25h" + RESET)
-        flush()
+        try:
+            w(E + "[?25h" + RESET)
+            flush()
+        except Exception:
+            pass
